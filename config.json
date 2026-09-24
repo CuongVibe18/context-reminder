@@ -2,5 +2,6 @@
   "warn_tokens": 80000,
   "alert_tokens": 120000,
   "state_files": ["docs/TRANG-THAI.md", "TRANG-THAI.md", ".claude/handoff.md"],
-  "max_inject_bytes": 16000
+  "max_inject_bytes": 16000,
+  "handoff_min_tokens": 40000
 }

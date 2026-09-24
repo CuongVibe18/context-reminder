@@ -1,4 +1,5 @@
-"""Shared helpers: config, stdin JSON, per-session token cache."""
+"""Shared helpers: config, stdin JSON, per-session token cache, state-file lookup."""
+import hashlib
 import json
 import os
 import sys
@@ -12,6 +13,7 @@ DEFAULTS = {
     "alert_tokens": 120000,
     "state_files": ["docs/TRANG-THAI.md", "TRANG-THAI.md", ".claude/handoff.md"],
     "max_inject_bytes": 16000,
+    "handoff_min_tokens": 40000,
 }
 
 
@@ -59,3 +61,22 @@ def save_session(session_id, data):
             json.dump(data, f)
     except OSError:
         pass
+
+
+def project_root(data):
+    return os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
+
+
+def find_state_file(root, cfg):
+    """First existing state file as (relative, absolute) path, or (None, None)."""
+    for rel in cfg["state_files"]:
+        path = os.path.join(root, rel)
+        if os.path.isfile(path):
+            return rel, path
+    return None, None
+
+
+def stale_flag_path(root):
+    """Marker left by session_end.py when a session ended without /ket-phien."""
+    key = hashlib.sha1(os.path.normcase(os.path.abspath(root)).encode("utf-8")).hexdigest()[:12]
+    return os.path.join(CACHE_DIR, f"stale-{key}.json")

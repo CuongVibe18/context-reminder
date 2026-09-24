@@ -1,7 +1,7 @@
 """Install context-reminder into Claude Code (user level). Safe to re-run.
 
 - copies skills/ket-phien to ~/.claude/skills/ket-phien
-- merges statusLine + SessionStart + UserPromptSubmit hooks into ~/.claude/settings.json
+- merges statusLine + SessionStart + UserPromptSubmit + SessionEnd hooks into ~/.claude/settings.json
   (backs the file up first; replaces only entries that point at this folder)
 
 Run: python install.py            Remove: python install.py --uninstall
@@ -38,7 +38,7 @@ def main():
         shutil.copy2(SETTINGS, f"{SETTINGS}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
 
     hooks = settings.setdefault("hooks", {})
-    for event in ("SessionStart", "UserPromptSubmit"):
+    for event in ("SessionStart", "UserPromptSubmit", "SessionEnd"):
         hooks[event] = [e for e in hooks.get(event, []) if not ours(e)]
 
     sl = settings.get("statusLine")
@@ -55,6 +55,9 @@ def main():
         })
         hooks["UserPromptSubmit"].append({
             "hooks": [{"type": "command", "command": cmd("prompt_nudge.py"), "timeout": 5}],
+        })
+        hooks["SessionEnd"].append({
+            "hooks": [{"type": "command", "command": cmd("session_end.py"), "timeout": 30}],
         })
         if sl and not sl_is_ours:
             print(f"! Đã có statusLine khác, giữ nguyên: {sl.get('command')}")
