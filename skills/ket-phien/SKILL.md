@@ -51,9 +51,22 @@ Câu mở đầu gợi ý: `<câu người dùng có thể dán vào phiên mớ
 - **Luật làm việc** người dùng dạy trong phiên (cách họ muốn làm việc) thì đưa vào `CLAUDE.md` hoặc bộ nhớ, không để trong file trạng thái.
 - Chỉ ghi điều đã kiểm chứng. Chưa chắc thì ghi rõ là chưa chắc.
 
-## 4. Báo lại người dùng
+## 4. Commit file trạng thái
+
+Người dùng đã cho phép tự commit **riêng file trạng thái**, để bản cũ luôn nằm trong lịch sử git và không bản nào bị ghi đè mất.
+
+```
+git add -- <file trạng thái>
+git commit -m "Bàn giao phiên: TRANG-THAI sau <việc chính>" -- <file trạng thái>
+```
+
+- Chỉ commit đúng file đó (`-- <file>`), kể cả khi đang có file khác đã stage. Không đụng vào file nào khác.
+- Không phải repo git, hoặc file nằm trong `.gitignore`: không commit, báo rõ cho người dùng là bản cũ sẽ không được giữ lại.
+- Commit lỗi (hook chặn, ...): báo lỗi nguyên văn, không bỏ qua hook.
+
+## 5. Báo lại người dùng
 
 Một đoạn ngắn:
-1. File đã ghi và kích thước (KB).
-2. Nếu có file chưa commit: hỏi người dùng có muốn commit không. Không tự commit.
+1. File đã ghi, kích thước (KB) và mã commit.
+2. Nếu còn file **khác** chưa commit: hỏi người dùng có muốn commit không. Không tự commit những file đó.
 3. Dòng cuối: "Gõ `/clear`. Phiên mới sẽ tự nạp file trạng thái."
