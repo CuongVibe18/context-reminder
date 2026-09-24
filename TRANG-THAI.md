@@ -1,39 +1,44 @@
 # Trạng thái context-reminder - đọc file này ĐẦU TIÊN khi mở phiên mới
 
-*Cập nhật: 24/09/2026, cuối phiên kiểm chứng vòng đầu + chỉnh khoảng cách biểu tượng reset. Ghi đè mỗi khi kết phiên.*
+*Cập nhật: 24/09/2026, cuối phiên vá lỗ hổng mất thông tin giữa các phiên. Ghi đè mỗi khi kết phiên.*
 
 ## Đang ở đâu
-Bản đầu đã cài ở mức user (`~/.claude/settings.json` + `~/.claude/skills/ket-phien`), nhánh `main`, commit mới nhất `09a8fd9`, chưa có remote.
-Đã kiểm chứng trong phiên thật cả 4 phần: thanh trạng thái, hook nhắc `UserPromptSubmit` (đã bắn ở 176k), hook `SessionStart` nạp file này sau `/clear`, và thanh tiến độ (tỉ lệ thật + vạch `┃`) người dùng xác nhận là ổn.
-Phiên 24/09: giãn khoảng cách biểu tượng `↻` ở phần limit 5h/7d (`scripts/statusline.py:81`, dạng `5h 22%  ↻ 14:20`).
+Đã cài ở mức user (`~/.claude/settings.json` + `~/.claude/skills/ket-phien`), nhánh `main`, có remote **private** `https://github.com/CuongVibe18/context-reminder`.
+Phiên 24/09 thêm 3 lưới an toàn (commit `a7f1c07`, `60e87c9`):
+- `/ket-phien` tự commit **riêng** file trạng thái (bước 4 trong `skills/ket-phien/SKILL.md`).
+- Hook `SessionEnd` (`scripts/session_end.py`): phiên ≥ `handoff_min_tokens` (40k) đóng mà file trạng thái không đổi → để dấu trong `%TEMP%/context-reminder/stale-*.json`, `session_start.py` in cảnh báo ở phiên sau (một lần).
+- Cùng hook đó commit memory `~/.claude/projects/*/memory` vào repo git **cục bộ** tại `~/.claude/projects` (không remote, `.gitignore` loại transcript `.jsonl`). Commit đầu `6f8fcdc`.
+Đã thử bằng phiên giả lập; **chưa chạy trong phiên thật** (hook chỉ nạp từ phiên sau 24/09).
 
 ## Việc tiếp theo
-**Dùng thật và đo**: làm việc bình thường, mỗi lần `/clear` để ý limit 5h tăng chậm lại bao nhiêu; đến khoảng 01/10/2026 thì xem lại ngưỡng `warn_tokens`/`alert_tokens` trong `config.json`.
-Câu mở đầu gợi ý: `Dùng context-reminder được 1 tuần rồi, xem lại ngưỡng 80k/120k có hợp không`
+**Kiểm chứng hook mới trong phiên thật**: sau `/clear` này, xem `git -C ~/.claude/projects log --oneline` có commit mới không; thử một phiên >40k rồi `/clear` không `/ket-phien` xem phiên sau có cảnh báo không.
+Câu mở đầu gợi ý: `Kiểm tra hook SessionEnd mới đã chạy thật chưa (commit memory + cảnh báo quên ket-phien)`
 
 ## Việc đang treo
-- Đo hiệu quả đến khoảng 01/10/2026 (như trên). Chưa có số đo nào.
-- Tuỳ chọn: bỏ dòng "mở phiên đọc docs/TRANG-THAI.md" trong `E:/AI builder/SPT-OS/CLAUDE.md`, vì hook đã nạp sẵn. Chưa làm, chờ người dùng quyết định.
+- Đo hiệu quả ngưỡng 80k/120k đến khoảng 01/10/2026, xem lại `warn_tokens`/`alert_tokens`. Chưa có số đo.
+- Repo memory chưa push lên đâu: chống ghi đè nhầm, **không** chống hỏng ổ C:. Người dùng chưa quyết có đưa lên repo private không.
+- Tuỳ chọn: bỏ dòng "mở phiên đọc docs/TRANG-THAI.md" trong `E:/AI builder/SPT-OS/CLAUDE.md` (hook đã nạp sẵn). Chờ người dùng.
 
 ## Quyết định trong phiên này
-- Không làm thành sản phẩm để phát hành; chỉ dựng cho riêng người dùng, Windows + tiếng Việt.
-- Ngưỡng 80k/120k là **con số chọn theo kinh nghiệm**, chưa đo. Quy tắc: kết phiên ở ranh giới việc, coi ngưỡng là trần mềm.
-- Thanh tiến độ giữ nguyên: 20 ô = 100% cửa sổ thật, khối lẻ ▏..▉, phần trống xám, vạch `┃` ở `alert_tokens`, giữ con số %. Người dùng đã duyệt, không đổi sang thanh 2 lần ngưỡng.
-- 4 ảnh `Terminal *.png` nằm trong `.gitignore`, không đưa vào repo.
+- Người dùng cho phép tự commit **file trạng thái**; file khác vẫn phải hỏi → `skills/ket-phien/SKILL.md` mục 4-5.
+- **Không** tăng `cleanupPeriodDays` (giữ transcript 30 ngày mặc định): ổ C: đã dùng 84% (còn 40 GB), transcript hiện 78 MB.
+- Ngưỡng `handoff_min_tokens` = 40k là con số chọn, chưa đo.
+- Cách thoát đúng để hook `SessionEnd` chạy: `/ket-phien` → `/exit` (hoặc Ctrl+C hai lần) → rồi mới đóng cửa sổ. Bấm X khi Claude Code đang mở có thể không chạy hook.
 
 ## Cạm bẫy đã dính
-- Python trên Windows in tiếng Việt ra console bị `UnicodeEncodeError` (cp1252) → mọi script gọi `utf8_stdout()` trong `scripts/common.py`.
-- Sửa `skills/ket-phien/SKILL.md` thì phải chạy lại `python install.py`. Sửa script hay `config.json` thì có hiệu lực ngay.
-- Với cửa sổ 1M, auto-compact chạy rất muộn → đừng chờ nó.
-- Git báo "LF will be replaced by CRLF" khi commit: vô hại.
+- Python trên Windows in tiếng Việt bị `UnicodeEncodeError` (cp1252) → script gọi `utf8_stdout()` trong `scripts/common.py`.
+- Sửa `skills/ket-phien/SKILL.md` phải chạy lại `python install.py`. Sửa script/`config.json` có hiệu lực ngay; thêm hook mới thì phải chạy `install.py` và mở phiên mới.
+- Chạy thử `session_end.py` bằng tay sẽ commit vào repo memory **thật** (đã xảy ra, vô hại).
+- Dấu cảnh báo nằm trong Temp: Windows dọn Temp giữa hai phiên thì mất cảnh báo.
+- Git báo "LF will be replaced by CRLF": vô hại.
 
 ## File cần biết
 | File | Dùng khi |
 |---|---|
-| `README.md` | Tổng quan 4 phần, cách cài/gỡ |
-| `config.json` | Chỉnh ngưỡng, danh sách file trạng thái, giới hạn nạp 16 KB |
-| `scripts/statusline.py` | Sửa thanh trạng thái |
-| `scripts/prompt_nudge.py` | Sửa lời nhắc Claude ở ngưỡng |
-| `scripts/session_start.py` | Sửa cách nạp file trạng thái |
-| `skills/ket-phien/SKILL.md` | Sửa khung kết phiên (nhớ chạy lại `install.py`) |
+| `README.md` | Tổng quan các phần, cách lấy lại memory cũ, cài/gỡ |
+| `config.json` | Ngưỡng, danh sách file trạng thái, giới hạn nạp 16 KB, `handoff_min_tokens` |
+| `scripts/session_end.py` | Sửa cảnh báo quên kết phiên / commit memory |
+| `scripts/session_start.py` | Sửa cách nạp file trạng thái và in cảnh báo |
+| `scripts/statusline.py`, `scripts/prompt_nudge.py` | Thanh trạng thái, lời nhắc ở ngưỡng |
+| `skills/ket-phien/SKILL.md` | Khung kết phiên (nhớ chạy lại `install.py`) |
 | `install.py` | Cài / `--uninstall`; sao lưu settings.json trước khi ghi |
