@@ -78,7 +78,7 @@ def main():
         w = rl.get(key)
         if w and w.get("used_percentage") is not None:
             p = w["used_percentage"]
-            parts.append(f"{pct_color(p)}{label} {p:.0f}%{RESET} {DIM}↻{reset_clock(w.get('resets_at'))}{RESET}")
+            parts.append(f"{pct_color(p)}{label} {p:.0f}%{RESET}  {DIM}↻ {reset_clock(w.get('resets_at'))}{RESET}")
 
     cache = data.get("prompt_cache") or {}
     if cache and cache.get("warm") is False and tokens >= warn:
