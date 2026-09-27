@@ -1,7 +1,10 @@
-"""Status line: context tokens, 5h/7d limits, cache state, hint to /ket-phien.
+"""Status line: repo @ branch, context tokens, 5h/7d limits, cache state, hint to /ket-phien.
 
 Also records the latest token count per session so prompt_nudge.py can read it.
 """
+import hashlib
+import os
+import subprocess
 import time
 
 from common import load_config, load_session, read_stdin_json, save_session, utf8_stdout
@@ -9,6 +12,31 @@ from common import load_config, load_session, read_stdin_json, save_session, utf
 GREEN, YELLOW, RED, DIM, RESET = "\033[32m", "\033[33m", "\033[31m", "\033[2m", "\033[0m"
 GRAY, MARK = "\033[90m", "\033[1;95m"
 BAR_WIDTH = 20
+# 256-color codes that stay readable on a dark background; each repo gets one by name.
+REPO_COLORS = (39, 208, 170, 118, 214, 81, 205, 149, 141, 45, 203, 226)
+
+
+def repo_label(cwd):
+    """'name @ branch' in a color fixed per repo; folder name alone outside git."""
+    if not cwd:
+        return ""
+    name, branch = os.path.basename(cwd.rstrip("\\/")) or cwd, ""
+    try:
+        out = subprocess.run(
+            ["git", "-C", cwd, "rev-parse", "--show-toplevel", "--abbrev-ref", "HEAD"],
+            capture_output=True, text=True, timeout=1,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if out.returncode == 0:
+            top, branch = (out.stdout.splitlines() + ["", ""])[:2]
+            name = os.path.basename(top.rstrip("\\/")) or name
+    except (OSError, subprocess.SubprocessError):
+        pass
+    code = REPO_COLORS[int(hashlib.md5(name.lower().encode()).hexdigest(), 16) % len(REPO_COLORS)]
+    label = f"\033[1;38;5;{code}m📁 {name}{RESET}"
+    if branch:
+        label += f" {DIM}@ {branch}{RESET}"
+    return label
 
 
 def k(n):
@@ -71,7 +99,9 @@ def main():
     ctx = f"{color}ctx {k(tokens)}{RESET}{DIM}/{k(window)}{RESET} {bar(tokens, window, alert, color)}"
     if pct is not None:
         ctx += f" {color}{pct:.0f}%{RESET}"
-    parts = [model, ctx]
+    ws = data.get("workspace") or {}
+    repo = repo_label(ws.get("project_dir") or ws.get("current_dir") or data.get("cwd"))
+    parts = ([repo] if repo else []) + [model, ctx]
 
     rl = data.get("rate_limits") or {}
     for key, label in (("five_hour", "5h"), ("seven_day", "7d")):
